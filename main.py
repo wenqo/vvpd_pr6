@@ -25,6 +25,11 @@ def input_size():
     return height, width
 
 
+def is_empty_array(array):
+    """Проверяет, пуст ли массив (None или без элементов)."""
+    return array is None or array.size == 0
+
+
 def create_array(size, array):
     """Создание массива."""
     if size is None:
@@ -49,6 +54,7 @@ def create_array(size, array):
             print("Массив создан автоматически (случайные числа от 0 до 100).")
             return np.random.randint(0, 101, size=(height, width))
         elif choice == "3":
+            # Исправление бага 2: при отмене возвращаем текущий массив, не сбрасывая его
             return array
         else:
             print("Ошибка: выберите пункт от 1 до 3.")
@@ -56,63 +62,87 @@ def create_array(size, array):
 
 def show_array(array):
     """Просмотр созданного массива."""
-    if array is None:
-        print("Массив ещё не создан (пункты 1 и 2).")
+    # Исправление бага 4: проверяем не только на None, но и на пустой массив
+    if is_empty_array(array):
+        print("Массив ещё не создан или пуст (пункты 1 и 2).")
         return
     print("Созданный массив:")
     print(array)
 
 
-# ===== Функции (новые добавляются ниже) =====
+def save_matrix_to_file(array):
+    """Сохранение матрицы в текстовый файл."""
+    if is_empty_array(array):
+        print("Массив ещё не создан или пуст — нечего сохранять.")
+        return
+    filename = input("Введите имя файла для сохранения (например, matrix.txt): ").strip()
+    if not filename:
+        filename = "matrix.txt"
+    if not filename.endswith(".txt"):
+        filename += ".txt"
+    try:
+        with open(filename, "w", encoding="utf-8") as f:
+            f.write(f"Размерность: {array.shape[0]}x{array.shape[1]}\n")
+            for row in array:
+                f.write(" ".join(str(x) for x in row) + "\n")
+        print(f"Матрица успешно сохранена в файл: {filename}")
+    except OSError as e:
+        print(f"Ошибка при сохранении файла: {e}")
+
+
+# ===== функции (новые добавляются ниже) =====
 
 def sum_odd_indices(a):
+    """Сумма элементов, у которых оба индекса нечётные."""
     print(f"Сумма: {a[1::2, 1::2].sum()}")
 
 def sums_rows_and_columns(a):
+    """Сумма элементов каждой строки и каждого столбца."""
     for i, s in enumerate(a.sum(axis=1)):
         print(f"Сумма строки {i}: {s}")
     for j, s in enumerate(a.sum(axis=0)):
         print(f"Сумма столбца {j}: {s}")
 
 def sum_above_diagonal(a):
+    """Сумма элементов выше главной диагонали."""
     print(f"Сумма: {np.triu(a, k=1).sum()}")
 
 def count_negative_below_diagonal(a):
+    """Количество отрицательных элементов ниже главной диагонали."""
     print(f"Количество: {np.sum(np.tril(a, k=-1) < 0)}")
 
 def swap_first_last_column(a):
+    """Поменять местами первый и последний столбец."""
     a[:, [0, -1]] = a[:, [-1, 0]]
     print(a)
 
 # ===== конец функций =====
 
-
 def run_functions(array):
     """Выполнение функций."""
-    if array is None:
-        print("Массив ещё не создан (пункты 1 и 2).")
+    if is_empty_array(array):
+        print("Массив ещё не создан или пуст (пункты 1 и 2).")
         return
     functions = [
-        ("а", "Сумма элементов, у которых оба индекса нечётные", sum_odd_indices),
+        ("a", "Сумма элементов, у которых оба индекса нечётные", sum_odd_indices),
         ("б", "Сумма элементов каждого столбца и каждой строки", sums_rows_and_columns),
         ("в", "Сумма элементов выше главной диагонали", sum_above_diagonal),
-        ("г", "Количество отрицательных элементов ниже главной диагонали",
-         count_negative_below_diagonal),
+        ("г", "Количество отрицательных элементов ниже главной диагонали", count_negative_below_diagonal),
         ("д", "Поменять местами первый и последний столбец", swap_first_last_column)
     ]
     while True:
         print()
         print("--- Функции ---")
         for letter, title, _ in functions:
-            print(f"{letter}) {title}")
-        print("0. Назад")
+            print(f"({letter}) {title}")
+        print("(0) Назад")
         choice = input("Выберите функцию (букву или номер): ").strip().lower()
         if choice == "0":
             return
         for number, (letter, title, func) in enumerate(functions, start=1):
             if choice in (letter, str(number)):
                 print()
-                print(f"Результат функции {letter}) {title}:")
+                print(f"Результат функции ({letter}) {title}:")
                 func(array.copy())
                 break
         else:
@@ -129,11 +159,12 @@ def main():
         print("2. Создание массива")
         print("3. Просмотр созданного массива")
         print("4. Выполнение функций")
-        print("5. Выход")
+        print("5. Сохранить массив в файл")  # НОВЫЙ ПУНКТ
+        print("6. Выход")                     # СДВИНУЛИ НОМЕР
         choice = input("Выберите пункт меню: ").strip()
         if choice == "1":
             size = input_size()
-            array = None
+            array = None  # при смене размера старый массив сбрасываем
         elif choice == "2":
             array = create_array(size, array)
         elif choice == "3":
@@ -141,10 +172,12 @@ def main():
         elif choice == "4":
             run_functions(array)
         elif choice == "5":
+            save_matrix_to_file(array)
+        elif choice == "6":
             print("Работа программы завершена.")
             break
         else:
-            print("Ошибка: выберите пункт от 1 до 5.")
+            print("Ошибка: выберите пункт от 1 до 6.")
 
 
 if __name__ == "__main__":
