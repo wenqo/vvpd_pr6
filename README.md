@@ -83,3 +83,8 @@
 - `develop` - разработка.
 
 Для просмотра истории разработки введите команду `git log --oneline --decorate --graph --all`.
+
+## Авторы
+
+- Оригинальный проект: [until-i-drown](https://github.com/until-i-drown) - Попович Юлия Дмитриевна
+- Форк и доработка: [wenqo](https://github.com/wenqo) - Надобных Андрей Николаевич
